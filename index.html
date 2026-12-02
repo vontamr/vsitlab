@@ -368,6 +368,15 @@ letter-spacing: .08em;
 text-transform: uppercase;
 font-family: "IBM Plex Mono", ui-monospace, monospace;
 }
+.foot-links { display: flex; flex-wrap: wrap; gap: 12px 20px; align-items: center; }
+.foot-links a { text-decoration: none; color: var(--muted); }
+.foot-links a:hover { color: var(--fg); }
+nav a[aria-current="page"] { color: var(--fg); }
+@media (max-width: 639px) {
+main { padding-top: 156px; }
+.nav { align-items: flex-start; }
+nav { max-width: 62%; gap: 8px 12px; }
+}
 </style>
 </head>
 <body>
@@ -382,6 +391,7 @@ font-family: "IBM Plex Mono", ui-monospace, monospace;
 <a href="#ownership">Ownership</a>
 <a href="#creators">Creators</a>
 <a href="#hardware">Hardware</a>
+<a href="gear.html">Gear</a>
 <a href="#contact">Contact</a>
 </nav>
 </div>
@@ -630,7 +640,7 @@ font-family: "IBM Plex Mono", ui-monospace, monospace;
 <a class="btn btn-primary btn-sm" style="width:100%" href="#contact">Discuss</a>
 </article>
 </div>
-<p class="subtle" style="margin-top:32px;font-size:12px">Custom configs available. Built to order.</p>
+<p class="subtle" style="margin-top:32px;font-size:12px">Custom configs available. Built to order. <a href="gear.html" style="color:var(--cyan);text-decoration:none">Recommended Wi-Fi, UPS, and desk gear →</a></p>
 </div>
 </section>
 
@@ -726,7 +736,10 @@ How I batch 12 videos in one day</textarea>
 <footer>
 <div class="wrap foot">
 <div>VSIT Labs · Vsit Solutions and More LLC · Orlando, FL tech studio</div>
-<a href="mailto:vsitsecure@gmail.com" style="text-decoration:none">vsitsecure@gmail.com</a>
+<div class="foot-links">
+<a href="gear.html">Gear</a>
+<a href="mailto:vsitsecure@gmail.com">vsitsecure@gmail.com</a>
+</div>
 <span>© 2026</span>
 </div>
 </footer>
