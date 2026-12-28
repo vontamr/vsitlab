@@ -441,7 +441,7 @@ nav { max-width: 62%; gap: 8px 12px; }
 <h2 style="margin-top:24px;font-size:clamp(1.9rem,3.2vw,2.6rem)">Order the gear. We will install it.</h2>
 <p class="muted" style="margin:16px auto 0;max-width:32rem;font-size:15px;line-height:1.6">Tell us what you ordered — or what you need us to recommend — and we will schedule the install, configuration, and a short walkthrough.</p>
 <div class="row" style="justify-content:center">
-<a class="btn btn-primary" href="mailto:vsitsecure@gmail.com?subject=VSIT%20Install%20request">Email vsitsecure@gmail.com</a>
+<a class="btn btn-primary" href="index.html#contact">Book a VSIT install &rarr;</a>
 <a class="btn btn-ghost" href="index.html#services">See services</a>
 </div>
 </div>
@@ -467,7 +467,32 @@ nav { max-width: 62%; gap: 8px 12px; }
 </footer>
 
 <div class="sticky">
-<a class="btn btn-primary" href="#contact">Book a VSIT install</a>
+<a class="btn btn-primary" href="index.html#contact">Book a VSIT install</a>
 </div>
+<script>
+(function () {
+  function trackEvent(name, params) {
+    if (typeof window.gtag === "function") {
+      window.gtag("event", name, params || {});
+    }
+  }
+  document.querySelectorAll('a[href*="amazon.com"]').forEach(function (link) {
+    link.addEventListener("click", function () {
+      trackEvent("affiliate_gear_click", {
+        event_category: "gear",
+        link_url: link.href
+      });
+    });
+  });
+  document.querySelectorAll('a[href*="index.html#contact"]').forEach(function (link) {
+    link.addEventListener("click", function () {
+      trackEvent("book_install_click", {
+        event_category: "gear",
+        event_label: (link.textContent || "").trim()
+      });
+    });
+  });
+})();
+</script>
 </body>
 </html>
