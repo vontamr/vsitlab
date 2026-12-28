@@ -1,0 +1,505 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Live Demo — Production AI Chatbot with Fallback Playbook | VSIT Labs</title>
+<meta name="description" content="Interactive browser demo of the Production AI Chatbot with Fallback Playbook kit: test 8s timeouts, Grok-to-Gemini failover, 429 rate-limit handling, and instant local playbook answers with zero exposed API keys." />
+<link rel="canonical" href="https://vsitlabs.com/chatbot-demo.html" />
+<link rel="icon" type="image/svg+xml" href="favicon.svg" />
+<meta property="og:title" content="Live Demo — Production AI Chatbot with Fallback Playbook | VSIT Labs" />
+<meta property="og:description" content="Try the timeout + FAQ/contact fallback behavior live in your browser. Zero exposed API keys." />
+<meta property="og:type" content="website" />
+<meta property="og:url" content="https://vsitlabs.com/chatbot-demo.html" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600;700&family=Syne:wght@600;700;800&display=swap" rel="stylesheet" />
+<style>
+:root {
+  --bg: #07090e;
+  --surface: #0d121d;
+  --surface2: #121a29;
+  --border: rgba(255,255,255,.10);
+  --fg: #f3f6fb;
+  --muted: #9aa7bd;
+  --accent: #10b981;
+  --cyan: #38bdf8;
+  --amber: #f59e0b;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  font-family: "IBM Plex Sans", system-ui, sans-serif;
+  background: var(--bg);
+  color: var(--fg);
+  line-height: 1.55;
+}
+a { color: inherit; }
+.wrap { max-width: 1120px; margin: 0 auto; padding: 0 20px; }
+header {
+  border-bottom: 1px solid var(--border);
+  background: rgba(7,9,14,.92);
+  backdrop-filter: blur(10px);
+  position: sticky;
+  top: 0;
+  z-index: 20;
+}
+.nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 68px;
+}
+.brand { font-family: "Syne", sans-serif; font-weight: 800; text-decoration: none; letter-spacing: -.02em; font-size: 1.05rem; }
+.nav-links { display: flex; gap: 18px; align-items: center; font-size: 14px; color: var(--muted); }
+.nav-links a { text-decoration: none; }
+.nav-links a:hover { color: var(--fg); }
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  padding: 11px 18px; border-radius: 12px; font-weight: 600; font-size: 14px;
+  text-decoration: none; border: 1px solid transparent; cursor: pointer; transition: .15s ease;
+}
+.btn-accent { background: var(--accent); color: #04130d; }
+.btn-accent:hover { opacity: .92; }
+.btn-ghost { background: transparent; border-color: var(--border); color: var(--fg); }
+.btn-ghost:hover { border-color: var(--accent); }
+.hero { padding: 48px 0 28px; }
+.badge {
+  display: inline-block; font-family: "IBM Plex Mono", monospace; font-size: 11px;
+  text-transform: uppercase; letter-spacing: .12em; color: var(--accent);
+  border: 1px solid rgba(16,185,129,.35); background: rgba(16,185,129,.08);
+  padding: 5px 10px; border-radius: 999px;
+}
+h1 { font-family: "Syne", sans-serif; font-size: clamp(1.9rem, 3.6vw, 2.8rem); line-height: 1.12; margin: 14px 0 12px; }
+.lead { color: var(--muted); max-width: 44rem; margin: 0; font-size: 15px; }
+.demo-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 20px;
+  padding: 20px 0 64px;
+}
+@media (min-width: 900px) {
+  .demo-grid { grid-template-columns: 1.15fr .85fr; align-items: start; }
+}
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  padding: 20px;
+}
+.mode-bar {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 8px;
+  margin-bottom: 16px;
+}
+.mode-btn {
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  color: var(--muted);
+  border-radius: 12px;
+  padding: 10px 12px;
+  text-align: left;
+  cursor: pointer;
+  font-size: 12px;
+  transition: .15s ease;
+}
+.mode-btn strong { display: block; color: var(--fg); font-size: 13px; margin-bottom: 2px; }
+.mode-btn.active { border-color: var(--accent); background: rgba(16,185,129,.10); color: var(--fg); }
+.chat-window {
+  background: #06080d;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  display: flex;
+  flex-direction: column;
+  height: 420px;
+  overflow: hidden;
+}
+.chat-head {
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 13px;
+}
+.dot { width: 8px; height: 8px; border-radius: 999px; background: var(--accent); display: inline-block; margin-right: 8px; }
+.chat-log {
+  flex: 1;
+  overflow-y: auto;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.msg {
+  max-width: 86%;
+  padding: 10px 14px;
+  border-radius: 14px;
+  font-size: 14px;
+  white-space: pre-wrap;
+}
+.msg.bot { align-self: flex-start; background: var(--surface2); border: 1px solid var(--border); }
+.msg.user { align-self: flex-end; background: var(--accent); color: #04130d; font-weight: 500; }
+.msg-meta {
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 11px;
+  color: var(--amber);
+  margin-top: 6px;
+}
+.msg-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.action-chip {
+  font-size: 12px; font-weight: 600; padding: 6px 12px; border-radius: 999px;
+  border: 1px solid rgba(16,185,129,.45); background: rgba(16,185,129,.12);
+  color: var(--accent); text-decoration: none; cursor: pointer;
+}
+.suggestions { display: flex; flex-wrap: wrap; gap: 8px; padding: 10px 12px 0; }
+.sug-btn {
+  background: transparent; border: 1px solid var(--border); color: var(--muted);
+  font-size: 12px; padding: 6px 10px; border-radius: 999px; cursor: pointer;
+}
+.sug-btn:hover { border-color: var(--cyan); color: var(--fg); }
+.chat-form {
+  display: flex; gap: 8px; padding: 12px; border-top: 1px solid var(--border); background: var(--surface);
+}
+.chat-form input {
+  flex: 1; background: #06080d; border: 1px solid var(--border); border-radius: 10px;
+  color: var(--fg); padding: 10px 12px; font-size: 14px; outline: none;
+}
+.chat-form input:focus { border-color: var(--accent); }
+.trace-box {
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 12px;
+  background: #06080d;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 14px;
+  min-height: 190px;
+  max-height: 270px;
+  overflow-y: auto;
+  color: var(--muted);
+}
+.trace-line { margin: 0 0 6px; }
+.trace-ok { color: var(--accent); }
+.trace-warn { color: var(--amber); }
+.trace-info { color: var(--cyan); }
+.spec-list { margin: 14px 0 0; padding-left: 18px; color: var(--muted); font-size: 14px; }
+.spec-list li { margin-bottom: 6px; }
+footer {
+  border-top: 1px solid var(--border);
+  padding: 28px 0 40px;
+  color: var(--muted);
+  font-size: 13px;
+}
+.foot-row { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; align-items: center; }
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap nav">
+    <a href="index.html" class="brand">VSIT Labs</a>
+    <nav class="nav-links">
+      <a href="index.html#packages">Websites &amp; AI</a>
+      <a href="gear.html">Gear</a>
+      <a href="index.html#contact">Contact</a>
+      <a class="btn btn-accent" href="https://jauvonta.gumroad.com/l/thauu" target="_blank" rel="noopener">Get the Kit ($29+) &rarr;</a>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="hero">
+    <span class="badge">Interactive Sandbox &middot; Zero API Keys Exposed</span>
+    <h1>Production AI Chatbot with Fallback Playbook</h1>
+    <p class="lead">Test how the widget behaves when your primary AI provider responds fast, fails over to backup, hits a rate limit (429), or times out completely. Everything runs locally in your browser using the kit's real playbook and action-button parser.</p>
+  </section>
+
+  <section class="demo-grid">
+    <div class="card">
+      <div style="font-size:12px;text-transform:uppercase;letter-spacing:.1em;color:var(--muted);margin-bottom:10px;font-family:'IBM Plex Mono',monospace">1. Pick a runtime scenario to simulate</div>
+      <div class="mode-bar" id="mode-bar">
+        <button type="button" class="mode-btn active" data-mode="timeout"><strong>Timeout &rarr; Playbook</strong>Simulates provider hang &amp; instant local FAQ/contact fallback</button>
+        <button type="button" class="mode-btn" data-mode="failover"><strong>Grok Slow &rarr; Gemini</strong>Primary times out, backup answers inside server budget</button>
+        <button type="button" class="mode-btn" data-mode="ratelimit"><strong>HTTP 429 &rarr; Playbook</strong>Rate-limited IP falls back cleanly with zero error screen</button>
+        <button type="button" class="mode-btn" data-mode="healthy"><strong>Healthy Primary</strong>Fast reply + whitelisted [[action:...]] button parsing</button>
+      </div>
+
+      <div class="chat-window">
+        <div class="chat-head">
+          <div><span class="dot"></span><strong>Nova</strong> &middot; <span style="color:var(--muted)" id="mode-label">Mode: Timeout &rarr; Playbook</span></div>
+          <button type="button" id="reset-chat" style="background:none;border:0;color:var(--muted);cursor:pointer;font-size:12px">Reset</button>
+        </div>
+        <div class="chat-log" id="chat-log"></div>
+        <div class="suggestions" id="suggestions">
+          <button type="button" class="sug-btn">What do you offer?</button>
+          <button type="button" class="sug-btn">How much does it cost?</button>
+          <button type="button" class="sug-btn">How do I get in touch?</button>
+          <button type="button" class="sug-btn">Can I book a call?</button>
+        </div>
+        <form class="chat-form" id="chat-form">
+          <input type="text" id="chat-input" placeholder="Ask about pricing, hours, booking, or anything else..." autocomplete="off" />
+          <button type="submit" class="btn btn-accent">Send</button>
+        </form>
+      </div>
+    </div>
+
+    <div style="display:grid;gap:20px">
+      <div class="card">
+        <div style="font-size:12px;text-transform:uppercase;letter-spacing:.1em;color:var(--muted);margin-bottom:10px;font-family:'IBM Plex Mono',monospace">Live Failover &amp; Timeout Trace</div>
+        <div class="trace-box" id="trace-box">
+          <p class="trace-line trace-info">[ready] Widget initialized. Zero API keys in client bundle.</p>
+          <p class="trace-line">Send a message or click a suggestion chip to watch the failover path.</p>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2 style="margin:0 0 8px;font-family:'Syne',sans-serif;font-size:1.25rem">What's in the $29+ Gumroad Kit</h2>
+        <ul class="spec-list">
+          <li><strong>Node/Express server</strong> keeping Grok &amp; Gemini API keys strictly server-side.</li>
+          <li><strong>Dual timeouts</strong>: 5.5s per-provider timeout inside a 7.5s server budget, plus 8s browser AbortController.</li>
+          <li><strong>Circuit breaker + per-IP rate limit</strong> so a dead provider never stalls every chat turn.</li>
+          <li><strong>Zero-dependency vanilla JS widget</strong> with local <code>PLAYBOOK</code> rules and whitelisted <code>[[action:name]]</code> buttons.</li>
+          <li><strong>Offline smoke test</strong> (<code>npm test</code>) that runs without keys or internet.</li>
+        </ul>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:18px">
+          <a class="btn btn-accent" href="https://jauvonta.gumroad.com/l/thauu" target="_blank" rel="noopener">Get the Kit on Gumroad &rarr;</a>
+          <a class="btn btn-ghost" href="index.html#contact">Want us to install it?</a>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap foot-row">
+    <div>VSIT Labs &middot; Vsit Solutions and More LLC &middot; Orlando, FL</div>
+    <div style="display:flex;gap:18px;flex-wrap:wrap">
+      <a href="index.html">Home</a>
+      <a href="gear.html">Gear</a>
+      <a href="https://vsitsecured.com/" target="_blank" rel="noopener">VSIT Secured</a>
+      <a href="https://jauvonta.gumroad.com/l/thauu" target="_blank" rel="noopener">Gumroad Kit</a>
+    </div>
+  </div>
+</footer>
+
+<script>
+(function () {
+  "use strict";
+
+  var ACTIONS = {
+    pricing: { label: "See pricing", href: "index.html#packages" },
+    contact: { label: "Contact us", href: "index.html#contact" },
+    booking: { label: "Book now", href: "index.html#contact" },
+    gumroad: { label: "Get kit ($29+)", href: "https://jauvonta.gumroad.com/l/thauu", external: true }
+  };
+  var MAX_ACTIONS = 2;
+
+  var PLAYBOOK = [
+    {
+      match: /\b(price|pricing|cost|how much|rates?|fee|quote)\b/i,
+      reply: "Fixed-price websites start at $997, full business sites are $2,497, and AI + integrations builds are $4,997. Need the self-hosted chatbot kit itself? It's $29+ on Gumroad.",
+      actions: ["pricing", "gumroad"]
+    },
+    {
+      match: /\b(hours?|open|close|when are you)\b/i,
+      reply: "We operate Monday through Friday (ET) and respond quickly to all form requests. Drop a note in the contact form and we'll follow up.",
+      actions: ["contact"]
+    },
+    {
+      match: /\b(book|booking|appointment|schedule|reserve|call)\b/i,
+      reply: "You can request a free 60-second teardown or book a kickoff directly through the contact form. It takes under a minute.",
+      actions: ["booking"]
+    },
+    {
+      match: /\b(contact|email|phone|reach|talk to (a )?(human|person)|install)\b/i,
+      reply: "Happy to connect you with a real person at VSIT Labs. Use the contact form below and we'll get back to you promptly.",
+      actions: ["contact"]
+    },
+    {
+      match: /\b(what do you (do|offer)|services?|products?|help with)\b/i,
+      reply: "VSIT Labs builds fixed-price websites, AI intake chatbots, and custom automations for service businesses — plus this self-hosted chatbot fallback kit.",
+      actions: ["pricing", "gumroad"]
+    },
+    {
+      match: /\b(hi|hello|hey|good (morning|afternoon|evening))\b/i,
+      reply: "Hi there! Ask about pricing, booking, hours, or switch the scenario above to see timeout and 429 fallbacks in action.",
+      actions: []
+    }
+  ];
+
+  var PLAYBOOK_DEFAULT = {
+    reply: "I'm not sure about that one from the offline FAQ, so I'm handing you straight to the team — no dead ends or error screens.",
+    actions: ["contact"]
+  };
+
+  var MODE_LABELS = {
+    timeout: "Timeout -> Playbook",
+    failover: "Grok Slow -> Gemini Backup",
+    ratelimit: "HTTP 429 -> Playbook",
+    healthy: "Healthy Primary (Grok)"
+  };
+
+  var currentMode = "timeout";
+  var busy = false;
+  var chatLog = document.getElementById("chat-log");
+  var traceBox = document.getElementById("trace-box");
+  var modeLabel = document.getElementById("mode-label");
+  var chatInput = document.getElementById("chat-input");
+
+  function logTrace(text, cls) {
+    var p = document.createElement("p");
+    p.className = "trace-line" + (cls ? " " + cls : "");
+    p.textContent = text;
+    traceBox.appendChild(p);
+    traceBox.scrollTop = traceBox.scrollHeight;
+  }
+
+  function parseActions(raw) {
+    var found = [];
+    var clean = String(raw).replace(/\[\[\s*action\s*:\s*([a-z0-9_-]+)\s*\]\]/gi, function (_, name) {
+      name = name.toLowerCase();
+      if (Object.prototype.hasOwnProperty.call(ACTIONS, name) && found.indexOf(name) === -1 && found.length < MAX_ACTIONS) {
+        found.push(name);
+      }
+      return "";
+    }).trim();
+    return { text: clean, actions: found };
+  }
+
+  function playbookAnswer(text) {
+    for (var i = 0; i < PLAYBOOK.length; i++) {
+      if (PLAYBOOK[i].match.test(text)) {
+        return { text: PLAYBOOK[i].reply, actions: PLAYBOOK[i].actions.slice(0, MAX_ACTIONS) };
+      }
+    }
+    return { text: PLAYBOOK_DEFAULT.reply, actions: PLAYBOOK_DEFAULT.actions.slice(0, MAX_ACTIONS) };
+  }
+
+  function appendMessage(role, text, actions, note) {
+    var div = document.createElement("div");
+    div.className = "msg " + role;
+    div.textContent = text;
+
+    if (actions && actions.length) {
+      var actWrap = document.createElement("div");
+      actWrap.className = "msg-actions";
+      actions.forEach(function (name) {
+        var def = ACTIONS[name];
+        if (!def) return;
+        var a = document.createElement("a");
+        a.className = "action-chip";
+        a.textContent = def.label;
+        a.href = def.href;
+        if (def.external) {
+          a.target = "_blank";
+          a.rel = "noopener";
+        }
+        actWrap.appendChild(a);
+      });
+      div.appendChild(actWrap);
+    }
+
+    if (note) {
+      var meta = document.createElement("div");
+      meta.className = "msg-meta";
+      meta.textContent = note;
+      div.appendChild(meta);
+    }
+
+    chatLog.appendChild(div);
+    chatLog.scrollTop = chatLog.scrollHeight;
+  }
+
+  function simulateReply(userText) {
+    busy = true;
+    var pb = playbookAnswer(userText);
+
+    if (currentMode === "healthy") {
+      logTrace("POST /api/chat -> Grok primary (timeout 5500ms)", "trace-info");
+      setTimeout(function () {
+        var raw = pb.text + (pb.actions.length ? " [[action:" + pb.actions[0] + "]] [[action:untrusted_drop]]" : "");
+        var parsed = parseActions(raw);
+        logTrace("200 OK from grok (410ms). Stripped non-whitelisted action token.", "trace-ok");
+        appendMessage("bot", parsed.text, parsed.actions, "provider: grok (simulated)");
+        busy = false;
+      }, 420);
+      return;
+    }
+
+    if (currentMode === "failover") {
+      logTrace("POST /api/chat -> Grok primary (timeout 5500ms)", "trace-info");
+      setTimeout(function () {
+        logTrace("Grok aborted (simulated timeout). Failing over to Gemini backup within 7500ms server budget...", "trace-warn");
+        setTimeout(function () {
+          logTrace("200 OK from gemini backup (total 1150ms simulated).", "trace-ok");
+          appendMessage("bot", pb.text, pb.actions, "provider: gemini backup (simulated failover)");
+          busy = false;
+        }, 550);
+      }, 600);
+      return;
+    }
+
+    if (currentMode === "ratelimit") {
+      logTrace("POST /api/chat -> server rate limiter check", "trace-info");
+      setTimeout(function () {
+        logTrace("HTTP 429 { fallback: true } -> switching to local PLAYBOOK immediately.", "trace-warn");
+        appendMessage("bot", pb.text, pb.actions, "offline answer (429 fallback)");
+        busy = false;
+      }, 280);
+      return;
+    }
+
+    // Default: timeout -> local PLAYBOOK fallback
+    logTrace("POST /api/chat -> waiting on server (8000ms browser AbortController, accelerated in demo)...", "trace-info");
+    setTimeout(function () {
+      logTrace("AbortError: request timed out -> answered instantly from local PLAYBOOK. Visitor saw zero errors.", "trace-warn");
+      appendMessage("bot", pb.text, pb.actions, "offline answer (timeout fallback)");
+      busy = false;
+    }, 900);
+  }
+
+  function handleSend(text) {
+    var clean = String(text || "").trim();
+    if (!clean || busy) return;
+    appendMessage("user", clean);
+    chatInput.value = "";
+    if (typeof window.gtag === "function") {
+      window.gtag("event", "chatbot_demo_message", { mode: currentMode });
+    }
+    simulateReply(clean);
+  }
+
+  document.getElementById("mode-bar").addEventListener("click", function (e) {
+    var btn = e.target.closest(".mode-btn");
+    if (!btn) return;
+    currentMode = btn.getAttribute("data-mode");
+    document.querySelectorAll(".mode-btn").forEach(function (b) {
+      b.classList.toggle("active", b === btn);
+    });
+    modeLabel.textContent = "Mode: " + MODE_LABELS[currentMode];
+    logTrace("[mode] Switched to " + MODE_LABELS[currentMode], "trace-info");
+  });
+
+  document.getElementById("suggestions").addEventListener("click", function (e) {
+    var btn = e.target.closest(".sug-btn");
+    if (!btn) return;
+    handleSend(btn.textContent);
+  });
+
+  document.getElementById("chat-form").addEventListener("submit", function (e) {
+    e.preventDefault();
+    handleSend(chatInput.value);
+  });
+
+  document.getElementById("reset-chat").addEventListener("click", function () {
+    chatLog.innerHTML = "";
+    appendMessage("bot", "Hi! I'm Nova. Pick a failure scenario above and ask a question to test the fallback playbook.");
+    logTrace("[reset] Conversation cleared.", "trace-info");
+  });
+
+  appendMessage("bot", "Hi! I'm Nova. Pick a failure scenario above and ask a question to test the fallback playbook.");
+})();
+</script>
+</body>
+</html>
